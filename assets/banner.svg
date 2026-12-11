@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-label="PrefLens — Preference Data Forensics Studio">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070a12"/><stop offset=".55" stop-color="#0d1322"/><stop offset="1" stop-color="#17101f"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6c177"/><stop offset=".55" stop-color="#e8875a"/><stop offset="1" stop-color="#c65d7b"/>
+    </linearGradient>
+    <linearGradient id="curve" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3dd6b5"/><stop offset=".5" stop-color="#f6c177"/><stop offset="1" stop-color="#fb7185"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#f6c177" stop-opacity=".28"/><stop offset="1" stop-color="#f6c177" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><circle cx="1052" cy="178" r="104"/></clipPath>
+  </defs>
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <g stroke="#8ea2c9" stroke-opacity=".09">
+    <path d="M0 84H1280M0 168H1280M0 252H1280M0 336H1280"/>
+    <path d="M160 0V420M320 0V420M480 0V420M640 0V420M800 0V420M960 0V420M1120 0V420"/>
+  </g>
+  <ellipse cx="1052" cy="178" rx="240" ry="190" fill="url(#glow)"/>
+  <!-- bias curve: win-rate rising with length advantage -->
+  <path d="M64 356 C 300 348, 520 330, 720 268 C 900 212, 1040 140, 1216 84 L1216 420 L64 420 Z" fill="url(#curve)" opacity=".10"/>
+  <path d="M64 356 C 300 348, 520 330, 720 268 C 900 212, 1040 140, 1216 84" fill="none" stroke="url(#curve)" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#f6c177"><circle cx="720" cy="268" r="5"/><circle cx="1040" cy="140" r="5"/></g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#93a5c4">
+    <text x="64" y="392">length advantage →</text>
+    <text x="1058" y="66">P(chosen)</text>
+  </g>
+  <!-- lens over paired bars -->
+  <g clip-path="url(#clip)">
+    <rect x="940" y="66" width="224" height="224" fill="#101827"/>
+    <rect x="986" y="176" width="38" height="104" rx="8" fill="#3dd6b5"/>
+    <rect x="1048" y="118" width="38" height="162" rx="8" fill="#7c8cf8"/>
+    <path d="M940 252 C 1000 238, 1040 176, 1164 104 L1164 290 L940 290Z" fill="url(#lens)" opacity=".25"/>
+  </g>
+  <circle cx="1052" cy="178" r="104" fill="none" stroke="url(#lens)" stroke-width="11"/>
+  <path d="M1128 254 L1206 332" stroke="url(#lens)" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="1006" cy="122" r="11" fill="#fff" opacity=".85"/>
+  <!-- type -->
+  <text x="72" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" letter-spacing="5" fill="#f6c177">PREFERENCE DATA FORENSICS STUDIO</text>
+  <text x="68" y="212" font-family="Georgia, 'Times New Roman', serif" font-size="104" font-weight="700" fill="#f2ecdf">Pref<tspan fill="#f6c177">Lens</tspan></text>
+  <text x="72" y="268" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#c6d0e4">Find the biases your RLHF data is teaching</text>
+  <text x="72" y="308" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#c6d0e4">your model — before training does.</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#93a5c4">
+    <text x="72" y="356">length · formatting · sycophancy · position · agreement · drift</text>
+  </g>
+</svg>

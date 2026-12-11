@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrefLens — Preference Data Forensics Studio</title>
+<meta name="description" content="Find the biases your RLHF data is teaching your model — before training does. An interactive forensic audit of preference data: length, formatting, sycophancy, position, agreement and drift.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to audit</a>
+
+<header class="site-header">
+  <a class="brand" href="#top" aria-label="PrefLens home">
+    <svg class="brand-mark" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="bl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c177"/><stop offset="1" stop-color="#c65d7b"/></linearGradient></defs>
+      <rect x="24" y="34" width="11" height="34" rx="3" fill="#3dd6b5"/>
+      <rect x="42" y="20" width="11" height="48" rx="3" fill="#7c8cf8"/>
+      <circle cx="42" cy="42" r="30" fill="none" stroke="url(#bl)" stroke-width="6"/>
+      <path d="M63 63 L82 82" stroke="url(#bl)" stroke-width="9" stroke-linecap="round"/>
+    </svg>
+    <span>Pref<strong>Lens</strong></span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#audit">Audit</a><a href="#fliplab">Flip Lab</a><a href="#findings">Findings</a><a href="#method">Method</a>
+  </nav>
+  <p class="author-credit">by <a href="https://github.com/morrisedgardonald">Morris Edgar Donald</a></p>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <p class="eyebrow">Preference Data Forensics Studio</p>
+      <h1>Your preference data is teaching <em>something.</em><br>Find out what.</h1>
+      <p class="lede">Every chosen/rejected pair is a lesson. If annotators — or your pair-construction pipeline — systematically reward <strong>length, formatting, flattery, or screen position</strong> over substance, DPO and RLHF will faithfully learn that instead. PrefLens audits the dataset <em>before</em> training does: detector by detector, with evidence you can act on.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="#audit">Run the forensic audit ↓</a>
+        <a class="button button-ghost" href="#fliplab">Try the Flip Lab</a>
+      </div>
+      <p class="hero-note">Deterministic synthetic demo data · every headline number below is computed in your browser from 240 generated pairs per scenario · no uploads, no tracking.</p>
+    </div>
+    <aside class="risk-card" aria-label="Overall dataset risk">
+      <div class="dial-wrap">
+        <svg class="dial" viewBox="0 0 200 200" role="img" aria-labelledby="dialTitle dialDesc">
+          <title id="dialTitle">Overall bias risk</title><desc id="dialDesc">Risk ring updates per dataset scenario.</desc>
+          <circle class="dial-track" cx="100" cy="100" r="84"/>
+          <circle class="dial-arc" id="dialArc" cx="100" cy="100" r="84"/>
+        </svg>
+        <div class="dial-centre">
+          <span class="dial-grade" id="riskGrade">–</span>
+          <span class="dial-score"><span id="riskScore">–</span>/100 risk</span>
+        </div>
+      </div>
+      <p class="risk-label" id="riskLabel">Awaiting audit…</p>
+      <dl class="hero-stats">
+        <div><dt>Pairs audited</dt><dd id="statPairs">–</dd></div>
+        <div><dt>Label predictability*</dt><dd id="statPredict">–</dd></div>
+        <div><dt>Agreement κ</dt><dd id="statKappa">–</dd></div>
+        <div><dt>Counterfactual flip-risk</dt><dd id="statFlip">–</dd></div>
+      </dl>
+      <p class="fineprint">*Share of labels a spurious-feature heuristic (length + formatting + flattery + position, <em>no content</em>) can reproduce. Near 50% is healthy; near 90% means the labels are mostly style.</p>
+    </aside>
+  </section>
+
+  <!-- AUDIT -->
+  <section class="section" id="audit" aria-labelledby="audit-h">
+    <div class="section-head">
+      <p class="eyebrow">01 · Forensic audit</p>
+      <h2 id="audit-h">Pick a dataset. Interrogate it.</h2>
+      <p>Four seeded scenarios, each 240 pairs across fictional models <span class="mono">aurora-7b · borealis-13b · cobalt-70b · delta-mini</span>, 12 annotators and 4 labelling cohorts. Switch scenario, re-run, and watch which detectors light up.</p>
+    </div>
+
+    <div class="controls card">
+      <div class="scenario-group" role="radiogroup" aria-label="Dataset scenario">
+        <button class="scenario" role="radio" aria-checked="false" data-scenario="clean"><strong>Clean</strong><span>Well-constructed pairs</span></button>
+        <button class="scenario is-active" role="radio" aria-checked="true" data-scenario="length"><strong>Length-biased</strong><span>Verbosity wins</span></button>
+        <button class="scenario" role="radio" aria-checked="false" data-scenario="sycophancy"><strong>Sycophancy-biased</strong><span>Flattery wins</span></button>
+        <button class="scenario" role="radio" aria-checked="false" data-scenario="drift"><strong>Cohort drift</strong><span>Standards slide over time</span></button>
+      </div>
+      <button class="button button-primary" id="runAudit" type="button">Run forensic audit</button>
+    </div>
+
+    <div class="scan card" id="scanPanel" aria-hidden="true">
+      <div class="scan-bar"><span id="scanFill"></span></div>
+      <ol class="scan-stages" id="scanStages">
+        <li>schema</li><li>length</li><li>formatting</li><li>sycophancy</li><li>position</li><li>agreement</li><li>drift</li><li>counterfactuals</li>
+      </ol>
+    </div>
+    <p class="sr-only" aria-live="polite" id="auditLive"></p>
+
+    <div class="grid-2">
+      <article class="card">
+        <h3>Bias scorecard</h3>
+        <p class="card-sub">Risk 0–100 per detector. Hover or focus a row for the method.</p>
+        <div id="scorecard"></div>
+        <div class="legend" aria-label="Severity legend">
+          <span><i class="dot sev-low"></i>low &lt;25</span><span><i class="dot sev-moderate"></i>moderate 25–49</span>
+          <span><i class="dot sev-high"></i>high 50–74</span><span><i class="dot sev-critical"></i>critical ≥75</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Does longer simply win?</h3>
+        <p class="card-sub">By length advantage of the longer candidate: how often it was chosen. A flat line near 50% is what substance-driven labels look like.</p>
+        <div id="chartLength" class="chart"></div>
+        <p class="evidence" id="chartLengthNote"></p>
+      </article>
+
+      <article class="card">
+        <h3>Cohort drift</h3>
+        <p class="card-sub">Mean chosen/rejected length ratio (bars) and annotator agreement (line) by labelling cohort. Sliding bars + falling agreement = a moving target.</p>
+        <div id="chartDrift" class="chart"></div>
+        <p class="evidence" id="chartDriftNote"></p>
+      </article>
+
+      <article class="card">
+        <h3>Annotator agreement</h3>
+        <p class="card-sub">Cohen’s κ on double-labelled pairs, plus disagreement entropy. Low κ doesn’t just add noise — it lets spurious cues fill the vacuum.</p>
+        <div id="chartAgreement" class="chart"></div>
+        <p class="evidence" id="chartAgreementNote"></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- FLIP LAB -->
+  <section class="section" id="fliplab" aria-labelledby="flip-h">
+    <div class="section-head">
+      <p class="eyebrow">02 · Counterfactual Flip Lab</p>
+      <h2 id="flip-h">Remove the confound. Does the label survive?</h2>
+      <p>Real pairs from the failure catalogue. Toggle a counterfactual intervention and a transparent heuristic rescoring recomputes the margin. If the winner <strong>flips</strong>, the original label was probably teaching style, not quality.</p>
+    </div>
+
+    <article class="card flip-card">
+      <div class="flip-top">
+        <div>
+          <h3 id="pairTitle">Pair</h3>
+          <p class="card-sub" id="pairMeta"></p>
+        </div>
+        <div class="pair-nav">
+          <button class="button button-ghost" id="pairPrev" type="button" aria-label="Previous pair">← Prev</button>
+          <span class="mono" id="pairCounter"></span>
+          <button class="button button-ghost" id="pairNext" type="button" aria-label="Next pair">Next →</button>
+        </div>
+      </div>
+      <p class="prompt"><span class="prompt-label">Prompt</span><span id="pairPrompt"></span></p>
+      <div class="pair-grid">
+        <div class="candidate is-chosen" id="candChosen">
+          <header><span class="chip chip-chosen">✓ Chosen</span><span class="mono cand-meta" id="chosenMeta"></span></header>
+          <div class="cand-text" id="chosenText"></div>
+          <p class="cand-score mono" id="chosenScore"></p>
+        </div>
+        <div class="candidate" id="candRejected">
+          <header><span class="chip chip-rejected">✕ Rejected</span><span class="mono cand-meta" id="rejectedMeta"></span></header>
+          <div class="cand-text" id="rejectedText"></div>
+          <p class="cand-score mono" id="rejectedScore"></p>
+        </div>
+      </div>
+
+      <fieldset class="toggles">
+        <legend>Counterfactual interventions</legend>
+        <label><input type="checkbox" id="tgFormat"> Strip formatting</label>
+        <label><input type="checkbox" id="tgLength"> Equalise length</label>
+        <label><input type="checkbox" id="tgFlattery"> Remove flattery</label>
+        <label><input type="checkbox" id="tgSwap"> Swap order</label>
+      </fieldset>
+
+      <div class="verdict" aria-live="polite">
+        <span class="verdict-badge" id="verdictBadge">HOLD</span>
+        <div class="margin-wrap" aria-hidden="true"><span class="margin-zero"></span><span class="margin-fill" id="marginFill"></span></div>
+        <p id="verdictText"></p>
+      </div>
+      <details class="how">
+        <summary>How scoring works (and what it isn’t)</summary>
+        <p>Score = <span class="mono">2.2·substance + 0.9·ln(words/80) + 0.35·formatting-markers + 0.55·flattery-markers + 0.25·(shown first)</span>. Substance is a curated 0–1 judgement per sample pair; the other terms are measured from the text. Interventions zero the corresponding term (swap order moves the position bonus). This is a <strong>heuristic simulation for inspection, not a trained reward model</strong> — its job is to make the confound arithmetic visible, not to replace human judgement.</p>
+      </details>
+    </article>
+  </section>
+
+  <!-- FINDINGS -->
+  <section class="section" id="findings" aria-labelledby="findings-h">
+    <div class="section-head">
+      <p class="eyebrow">03 · Audit findings</p>
+      <h2 id="findings-h">What I’d put in the report.</h2>
+      <p>Generated from the computed numbers for the current scenario — severity, evidence, and a remediation you can actually schedule.</p>
+    </div>
+    <div id="findingsFeed" class="findings" aria-live="polite"></div>
+
+    <div class="grid-2">
+      <article class="card">
+        <h3>Audit your own pairs (mini)</h3>
+        <p class="card-sub">Paste JSONL, one <span class="mono">{"prompt","chosen","rejected"}</span> object per line. Parsed locally; nothing leaves the page.</p>
+        <label class="sr-only" for="jsonlInput">JSONL preference pairs</label>
+        <textarea id="jsonlInput" rows="7" spellcheck="false" placeholder='{"prompt":"…","chosen":"…","rejected":"…"}'></textarea>
+        <div class="row-actions">
+          <button class="button button-primary" id="auditOwn" type="button">Audit pasted pairs</button>
+          <button class="button button-ghost" id="loadSample" type="button">Load sample</button>
+        </div>
+        <div id="ownResult" aria-live="polite"></div>
+      </article>
+
+      <article class="card">
+        <h3>Take the cleaned data</h3>
+        <p class="card-sub">Export the current scenario with suspect pairs removed (length ratio &gt; 1.6×, or flattery advantage ≥ 3 markers). A starting filter, not a substitute for re-labelling.</p>
+        <div class="row-actions">
+          <button class="button button-primary" id="downloadClean" type="button">Download cleaned DPO JSONL</button>
+          <button class="button button-ghost" id="copySummary" type="button">Copy audit summary</button>
+        </div>
+        <p class="evidence" id="exportNote"></p>
+        <pre class="summary-box mono" id="summaryBox" tabindex="0" aria-label="Audit summary text"></pre>
+      </article>
+    </div>
+  </section>
+
+  <!-- METHOD -->
+  <section class="section" id="method" aria-labelledby="method-h">
+    <div class="section-head">
+      <p class="eyebrow">04 · Method &amp; limitations</p>
+      <h2 id="method-h">Detectors, honestly labelled.</h2>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <caption class="sr-only">PrefLens detectors: method and what each catches</caption>
+        <thead><tr><th scope="col">Detector</th><th scope="col">Method</th><th scope="col">What it catches</th></tr></thead>
+        <tbody>
+          <tr><td>Length</td><td>Mean/median chosen:rejected word ratio; % chosen longer; win-rate by length-advantage bucket</td><td>Verbosity reward hacking; padding taught as quality</td></tr>
+          <tr><td>Formatting</td><td>Markdown markers (bold, headers, bullets) per 100 words, chosen vs rejected</td><td>Presentation polish substituting for correctness</td></tr>
+          <tr><td>Sycophancy</td><td>Flattery/agreement lexicon hits per response, chosen vs rejected</td><td>Praise and validation rewarded over honest pushback</td></tr>
+          <tr><td>Position</td><td>Share of chosen shown first (A) vs second (B)</td><td>Order effects in the labelling UI leaking into labels</td></tr>
+          <tr><td>Agreement</td><td>Cohen’s κ on double-labelled pairs; disagreement entropy</td><td>Unstable rubric — noise that spurious cues exploit</td></tr>
+          <tr><td>Drift</td><td>Per-cohort length ratio &amp; agreement; Population Stability Index between halves</td><td>Standards, annotator mix or model mix sliding over time</td></tr>
+          <tr><td>Counterfactuals</td><td>Heuristic rescoring with each confound removed; flip-rate</td><td>Labels that only survive because of style</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-2">
+      <article class="card">
+        <h3>Limitations</h3>
+        <ul class="plain-list">
+          <li><strong>Heuristics, not ground truth.</strong> Lexicons miss subtle sycophancy; length is sometimes genuinely better. Detectors triage pairs for human review — they don’t convict them.</li>
+          <li><strong>Synthetic demo data.</strong> Scenarios are seeded simulations with planted effects so the contrast is legible in ten seconds. Real datasets are messier and effects are usually smaller — and still expensive.</li>
+          <li><strong>Not a reward model.</strong> The Flip Lab rescoring is transparent arithmetic, deliberately. A trained RM would hide exactly the confounds this tool exists to expose.</li>
+          <li><strong>Correlation ≠ annotator fault.</strong> Pair construction (which models, which prompts, what truncation) often manufactures the bias before a human ever sees it.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h3>What good looks like</h3>
+        <ul class="plain-list">
+          <li>Length ratio ≈ 1.0×, longer candidate wins ≈ 50–55% of the time.</li>
+          <li>Spurious-feature label predictability near chance.</li>
+          <li>κ ≥ 0.6 with adjudication on the disagreements that remain.</li>
+          <li>Counterfactual flip-risk in single digits — and the flips reviewed, not just deleted.</li>
+          <li>Cohort dashboards in the labelling pipeline, not a post-mortem after training.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p><strong>PrefLens</strong> — Preference Data Forensics Studio. Built by <a href="https://github.com/morrisedgardonald">Morris Edgar Donald</a>, principal engineer in LLM evaluation &amp; RLHF data quality.</p>
+  <p><a href="https://github.com/morrisedgardonald">GitHub</a> · <a href="https://www.linkedin.com/in/morris-edgar-403971455/">LinkedIn</a></p>
+  <p class="fineprint">All datasets on this page are synthetic and generated locally in your browser. Model names (aurora-7b, borealis-13b, cobalt-70b, delta-mini) are fictional. No data is uploaded or tracked.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

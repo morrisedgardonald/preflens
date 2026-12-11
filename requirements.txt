@@ -1,0 +1,4 @@
+# PrefLens core is dependency-free (Python 3.10+ standard library only).
+# Optional API service:
+# fastapi>=0.110
+# uvicorn>=0.29
